@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>מתי ההאכלה הבאה</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tender, quiet, glanceable at 3am
+   IDEA: the train-arrival widget, but for the next feed — one floating card
+   PICTURE: a big countdown ring, the card itself
+   COLOUR/TYPE: warm milk + soft coral, lavender for sleep; Heebo
+   LAYOUT: card first, actions under it, today's log below */
+:root{color-scheme:light dark;--bg:light-dark(#f7f1ec,#15121c);--card:light-dark(#fffdfb,#211c2b);--ink:light-dark(#2a2438,#f2ecf6);--mut:light-dark(#7d7389,#a99fb6);--line:light-dark(#ece3dc,#322b3e);--feed:#e9805f;--sleep:#8b7be0;--dia:#3fa58f;--late:#d9472b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Heebo,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:520px;margin:0 auto;padding:20px 16px 48px}
+button{font:inherit;color:inherit;cursor:pointer;min-height:44px;border-radius:14px;border:1px solid var(--line);background:var(--card)}
+button:focus-visible{outline:3px solid var(--feed);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<style>
+h1{font-size:22px;font-weight:800;margin:0 0 14px;line-height:1.1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:28px;padding:22px 20px;box-shadow:0 18px 40px -24px rgba(60,30,40,.35)}
+.top{display:flex;justify-content:space-between;align-items:center;color:var(--mut);font-size:14px}
+.live{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--feed)}
+.live i{width:8px;height:8px;border-radius:50%;background:currentColor;animation:p 1.6s infinite}
+@keyframes p{50%{opacity:.25}}
+.ring{position:relative;width:min(240px,70vw);aspect-ratio:1;margin:12px auto 6px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .c{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.big{font-size:clamp(40px,13vw,56px);font-weight:800;line-height:1;white-space:nowrap}
+.sub{color:var(--mut);font-size:14px;margin-top:6px}
+.badge{display:inline-block;margin-top:8px;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:700;background:color-mix(in srgb,var(--late) 14%,transparent);color:var(--late)}
+.last{text-align:center;color:var(--mut);font-size:14px}
+</style>
+<h1>מתי ההאכלה הבאה?</h1>
+<section class="card" aria-live="polite">
+  <div class="top"><span id="state" class="live"><i></i>חי</span><span id="now"></span></div>
+  <div class="ring">
+    <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="9"/><circle id="arc" cx="60" cy="60" r="52" fill="none" stroke="var(--feed)" stroke-width="9" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="326.7" style="transition:stroke-dashoffset .6s"/></svg>
+    <div class="c"><div class="big" id="big">–</div><div class="sub" id="sub"></div><div id="badge"></div></div>
+  </div>
+  <div class="last" id="last"></div>
+</section>
+
+<style>
+.acts{margin-top:16px;display:grid;gap:10px}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.f{font-weight:700}
+.f.sug{background:var(--feed);color:#fff;border-color:var(--feed)}
+.stop{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.sl.on{background:var(--sleep);color:#fff;border-color:var(--sleep)}
+.lbl{font-size:13px;color:var(--mut);margin:6px 2px 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-width:56px;padding:0 12px;font-size:15px}
+.chips button[aria-pressed=true]{border-color:var(--feed);color:var(--feed);font-weight:700}
+</style>
+<section class="acts" id="acts"></section>
+
+<style>
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:22px}
+.sum div{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;text-align:center}
+.sum b{display:block;font-size:24px;font-weight:800;line-height:1.1;white-space:nowrap}
+.sum span{font-size:13px;color:var(--mut)}
+h2{font-size:17px;margin:24px 0 8px}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid var(--line)}
+li time{font-weight:700;width:48px;white-space:nowrap}
+li .d{width:10px;height:10px;border-radius:50%;flex:none}
+li p{margin:0;flex:1}
+li button{min-height:36px;min-width:36px;border:0;background:none;color:var(--mut);font-size:20px}
+.empty{color:var(--mut);padding:12px 2px}
+.note{font-size:13px;color:var(--mut);margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.note button{min-height:36px;padding:0 12px;font-size:13px}
+.undo{position:fixed;inset-inline:16px;bottom:16px;max-width:488px;margin:auto;background:var(--ink);color:var(--bg);border-radius:14px;padding:8px 8px 8px 8px;display:none;justify-content:space-between;align-items:center;gap:10px;padding-inline-start:16px}
+.undo.on{display:flex}
+.undo button{background:none;border:0;color:var(--bg);font-weight:700;padding:0 12px}
+</style>
+<section class="sum" id="sum"></section>
+<h2>היום</h2>
+<ul id="log"></ul>
+<div class="note" id="note"></div>
+<div class="undo" id="undo"><span>הרישום נמחק</span><button id="undoB">שחזור</button></div>
+</div>
+
+<script>
+{
+const K='baby-timer-v1',M=60000,C=326.7;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const hm=t=>new Date(t).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'});
+const dur=ms=>{const m=Math.max(0,Math.round(ms/M)),h=Math.floor(m/60);return h?`${h} ש׳ ${m%60} דק׳`:`${m} דק׳`};
+const clk=ms=>{ms=Math.max(0,ms);const h=Math.floor(ms/3600000),m=Math.floor(ms%3600000/M),s=Math.floor(ms%M/1000);return h?`${h}:${String(m).padStart(2,'0')}`:`${m}:${String(s).padStart(2,'0')}`};
+const SIDE={L:'שמאל',R:'ימין',B:'בקבוק'};
+let S=null,del=null,delT=0;
+try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
+if(!S||!Array.isArray(S.ev)){
+  const n=Date.now();
+  S={iv:180,sample:true,ev:[
+    {id:1,t:'feed',side:'R',s:n-310*M,e:n-295*M},
+    {id:2,t:'diaper',s:n-200*M},
+    {id:3,t:'feed',side:'L',s:n-130*M,e:n-112*M},
+    {id:4,t:'sleep',s:n-105*M,e:n-40*M},
+    {id:5,t:'diaper',s:n-35*M}]};
+}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const feeds=()=>S.ev.filter(x=>x.t==='feed').sort((a,b)=>b.s-a.s);
+const active=t=>S.ev.find(x=>x.t===t&&!x.e);
+const add=o=>{S.ev.push({id:Date.now()+Math.random(),...o});save();render()};
+
+function startFeed(side){const a=active('feed');if(a)a.e=Date.now();add({t:'feed',side,s:Date.now()})}
+function stopFeed(){const a=active('feed');if(a){a.e=Date.now();save();render()}}
+function toggleSleep(){const a=active('sleep');if(a){a.e=Date.now();save();render()}else add({t:'sleep',s:Date.now()})}
+function remove(id){const i=S.ev.findIndex(x=>x.id==id);if(i<0)return;del=S.ev.splice(i,1)[0];save();render();$('undo').classList.add('on');clearTimeout(delT);delT=setTimeout(()=>$('undo').classList.remove('on'),6000)}
+
+function tick(){
+  const n=Date.now(),af=active('feed'),lf=feeds()[0],iv=S.iv*M;
+  $('now').textContent=hm(n);
+  let frac=0,big='–',sub='עוד לא נרשמה האכלה',badge='',col='var(--feed)',st='חי';
+  if(af){
+    big=clk(n-af.s);sub='מאכילה · '+SIDE[af.side];frac=((n-af.s)%(30*M))/(30*M);st='האכלה פעילה';
+  }else if(lf){
+    const rem=lf.s+iv-n;frac=Math.min(1,(n-lf.s)/iv);
+    if(rem>0){big=clk(rem);sub='עד ההאכלה הבאה'}
+    else{big=hm(lf.s+iv);sub='זמן ההאכלה הגיע';badge=`<span class="badge">באיחור ${dur(-rem)}</span>`;col='var(--late)'}
+  }
+  $('big').textContent=big;$('sub').textContent=sub;$('badge').innerHTML=badge;
+  $('arc').style.strokeDashoffset=C*(1-frac);$('arc').style.stroke=col;
+  $('state').lastChild.textContent=st;
+  const sl=active('sleep');
+  $('last').textContent=lf&&!af?`אחרונה ${hm(lf.s)} · ${SIDE[lf.side]}${lf.e?' · '+dur(lf.e-lf.s):''}${sl?' · ישן/ה כבר '+dur(n-sl.s):''}`:(sl?'ישן/ה כבר '+dur(n-sl.s):'');
+}
+
+function render(){
+  const af=active('feed'),lf=feeds().find(x=>x.side!=='B'),sug=lf?(lf.side==='L'?'R':'L'):'L',sl=active('sleep');
+  const fb=k=>`<button class="f${!af&&k===sug?' sug':''}" data-f="${k}">${SIDE[k]}${!af&&k===sug?' · הבא':''}</button>`;
+  $('acts').innerHTML=
+    (af?`<button class="stop" data-a="stop">סיום האכלה (${SIDE[af.side]})</button>`:`<div class="row">${fb('R')}${fb('L')}${fb('B')}</div>`)+
+    `<div class="row2"><button class="sl${sl?' on':''}" data-a="sleep">${sl?'סיום שינה':'התחלת שינה'}</button><button data-a="dia">+ חיתול</button></div>`+
+    `<div class="lbl">מרווח בין האכלות</div><div class="chips">${[120,150,180,210,240].map(v=>`<button data-iv="${v}" aria-pressed="${S.iv===v}">${v/60} ש׳</button>`).join('')}</div>`;
+  const d0=new Date();d0.setHours(0,0,0,0);const today=S.ev.filter(x=>x.s>=d0).sort((a,b)=>b.s-a.s),n=Date.now();
+  const sleepMs=today.filter(x=>x.t==='sleep').reduce((a,x)=>a+((x.e||n)-x.s),0);
+  $('sum').innerHTML=`<div><b>${today.filter(x=>x.t==='feed').length}</b><span>האכלות</span></div><div><b>${dur(sleepMs)}</b><span>שינה</span></div><div><b>${today.filter(x=>x.t==='diaper').length}</b><span>חיתולים</span></div>`;
+  const txt=x=>x.t==='feed'?`האכלה · ${SIDE[x.side]}${x.e?' · '+dur(x.e-x.s):' · עכשיו'}`:x.t==='sleep'?`שינה${x.e?' · '+dur(x.e-x.s):' · עכשיו'}`:'חיתול';
+  const dot={feed:'var(--feed)',sleep:'var(--sleep)',diaper:'var(--dia)'};
+  $('log').innerHTML=today.length?today.map(x=>`<li><time>${esc(hm(x.s))}</time><span class="d" style="background:${dot[x.t]}"></span><p>${esc(txt(x))}</p><button data-del="${esc(x.id)}" aria-label="מחיקה">×</button></li>`).join(''):'<li class="empty">עוד אין רישומים היום</li>';
+  $('note').innerHTML=S.sample?'<span>אלה נתוני דוגמה.</span><button data-a="clear">ניקוי והתחלה מחדש</button>':'<span>הנתונים נשמרים רק בדפדפן הזה.</span>';
+  tick();
+}
+
+document.body.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.f)startFeed(b.dataset.f);
+  else if(b.dataset.iv){S.iv=+b.dataset.iv;save();render()}
+  else if(b.dataset.del)remove(b.dataset.del);
+  else if(b.id==='undoB'&&del){S.ev.push(del);del=null;save();render();$('undo').classList.remove('on')}
+  else{const a=b.dataset.a;
+    if(a==='stop')stopFeed();else if(a==='sleep')toggleSleep();else if(a==='dia')add({t:'diaper',s:Date.now()});
+    else if(a==='clear'){S={iv:S.iv,ev:[],sample:false};save();render()}}
+});
+render();setInterval(tick,1000);
+}
+</script>
+</body>
+</html>
